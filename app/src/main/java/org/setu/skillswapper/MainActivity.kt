@@ -7,6 +7,7 @@ import android.widget.Button
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import timber.log.Timber
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 
 class MainActivity : AppCompatActivity() {
 
@@ -20,6 +21,10 @@ class MainActivity : AppCompatActivity() {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         }
 
+        //Shows splash screen then switches to normal app theme
+        installSplashScreen()
+
+
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
@@ -30,7 +35,7 @@ class MainActivity : AppCompatActivity() {
         Timber.d("Home screen opened")
 
         // Load saved swaps from the JSON file
-        AppData.initialize(this)
+        AppData.initialize(this)  //Starts everything when app opens
 
         findViewById<Button>(R.id.addSwapButton).setOnClickListener {
             startActivity(Intent(this, AddEditActivity::class.java))
