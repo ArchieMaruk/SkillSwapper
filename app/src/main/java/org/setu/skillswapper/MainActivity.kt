@@ -30,7 +30,7 @@ class MainActivity : AppCompatActivity() {
         Timber.d("Home screen opened")
 
         // Load saved swaps from the JSON file
-        AppData.initialize(this)
+        AppData.initialize(this)  //Starts everything when app opens
 
         findViewById<Button>(R.id.addSwapButton).setOnClickListener {
             startActivity(Intent(this, AddEditActivity::class.java))

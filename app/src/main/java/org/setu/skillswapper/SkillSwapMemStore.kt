@@ -6,7 +6,7 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import timber.log.Timber
 
-// Holds every swap and saves them to a JSON file, so they survive the app closing
+// Holds every swap and saves them to a JSON file, so they survive the app closing - the store is given the file to save to
 class SkillSwapMemStore(private val file: File) {
 
     private val swaps = ArrayList<SkillSwapModel>()
@@ -17,7 +17,7 @@ class SkillSwapMemStore(private val file: File) {
         .setPrettyPrinting()
         .create()
 
-    // Runs when the store is created: load any saved swaps
+    // Runs when the store is created: load any saved swaps as soon as store is created
     init {
         load()
     }

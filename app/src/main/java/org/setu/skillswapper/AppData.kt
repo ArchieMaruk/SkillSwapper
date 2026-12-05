@@ -10,7 +10,7 @@ object AppData {
     lateinit var swaps: SkillSwapMemStore
         private set
 
-    // Create the store with the JSON file it saves to
+    // Makes the file swap_list.json in the app's private folder and creates the store with it
     fun initialize(context: Context) {
         val file = File(context.filesDir, "swap_list.json")
         swaps = SkillSwapMemStore(file)
