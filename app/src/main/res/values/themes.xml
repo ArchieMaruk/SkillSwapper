@@ -12,4 +12,22 @@
         <item name="android:colorBackground">@color/swap_background</item>
         <item name="android:statusBarColor">?attr/colorPrimaryVariant</item>
     </style>
+
+
+
+    <!-- Splash screen theme: shown while the app starts, then swaps to the normal theme -->
+    <style name = "Theme.SkillSwapper.Starting" parent="Theme.SplashScreen">
+
+        <!-- Background colour of the splash -->
+        <item name = "windowSplashScreenBackground">@color/swap_blue</item>
+
+        <!-- Icon in the middle of the splash -->
+        <item name = "windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+
+        <!-- The theme the app switches to once the splash is done -->
+
+        <item name ="postSplashScreenTheme">@style/Theme.SkillSwapper</item>
+
+    </style>
+
 </resources>
