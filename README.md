@@ -8,10 +8,14 @@ An Android app for swapping skills instead of paying for them. Built in Kotlin f
 - Tap a swap to edit it, long press to delete (with confirmation)
 - Optional image on each swap
 - Pick a swap's location on a map, with a mini map preview
+- Pick your current location on the map
 - My Lists screen with search
+- Swaps saved to a JSON file, so they're kept after closing the app
 - Bottom navigation bar
+- Splash screen on launch
 - Dark mode, saved in Settings
 - Blue, turquoise and purple theme
+- Add/Edit page built with the MVP pattern
 
 ## Running the app
 
@@ -26,10 +30,13 @@ An Android app for swapping skills instead of paying for them. Built in Kotlin f
 - **v0.3.0** – Search
 - **v0.4.0** – Tap to edit, long press to delete, Timber logging
 - **v0.6.0** – Swap images and map picker
+- **v0.7.0** – Swaps saved to a JSON file
+- **v0.8.0** – Splash screen
+- **v0.9.0** – Current location on the map
+- **v1.0.0** – MVP pattern on the Add/Edit page
 
 ## Planned
 
-- Save swaps to a JSON file
 - Browse other users' swaps
 - Chat
 
