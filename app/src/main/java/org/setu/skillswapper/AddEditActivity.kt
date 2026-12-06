@@ -18,7 +18,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 
-class AddEditActivity : AppCompatActivity() {
+class AddEditActivity : AppCompatActivity(), AddEditView {
 
     private lateinit var wantedInput: EditText
     private lateinit var offeredInput: EditText
@@ -28,10 +28,8 @@ class AddEditActivity : AppCompatActivity() {
     private var miniMarker: Marker? = null
 
 
-    private var editingId: Long? = null
-    private var selectedImage: String = ""            // "" means no image
-    private var selectedLatitude: Double? = null      // null means no pin
-    private var selectedLongitude: Double? = null
+    //Does the thinking for this page: loading, checking and saving
+    private lateinit var presenter: AddEditPresenter
 
     // Opens the phone's file picker and gets back the chosen image
     private val imagePicker =
@@ -45,8 +43,7 @@ class AddEditActivity : AppCompatActivity() {
                     // Some image sources don't allow this, which is fine
                 }
 
-                selectedImage = uri.toString()
-                imagePreview.setImageURI(uri)
+                presenter.onImagePicked(uri.toString())
             }
         }
 
@@ -58,10 +55,7 @@ class AddEditActivity : AppCompatActivity() {
                 val lat = data.getDoubleExtra("latitude", 0.0)
                 val lon = data.getDoubleExtra("longitude", 0.0)
 
-                selectedLatitude = lat
-                selectedLongitude = lon
-                locationInput.setText("%.5f, %.5f".format(lat, lon))
-                showMiniMap()
+                presenter.onLocationPicked(lat,lon)
             }
 
         }
@@ -74,8 +68,10 @@ class AddEditActivity : AppCompatActivity() {
         wantedInput = findViewById(R.id.wantedInput)
         offeredInput = findViewById(R.id.offeredInput)
         locationInput = findViewById(R.id.locationInput)
-        // Must be found before loadExistingSwap runs, or editing a swap crashes
+
+        // Must be found before presenter.start() runs, or editing a swap crashes
         imagePreview = findViewById(R.id.imagePreview)
+        
         // Small preview map: shows the pin, but can't be dragged
         miniMap = findViewById(R.id.miniMap)
         miniMap.setTileSource(TileSourceFactory.MAPNIK)
@@ -83,19 +79,16 @@ class AddEditActivity : AppCompatActivity() {
         miniMap.setOnTouchListener { _, _ -> true }   // Swallows touches so it can't be moved
         miniMap.controller.setZoom(16.0)
 
-        editingId = intent.getLongExtra("id", -1L).takeIf { it != -1L }
-
-        if (editingId != null) {
-            findViewById<TextView>(R.id.formTitle).text = "Edit Swap"
-            loadExistingSwap(editingId!!)
-            showMiniMap()
-        }
+        // Create the presenter and give it this page, then let it load the swap (if editing)
+        presenter = AddEditPresenter(this)
+        val id = intent.getLongExtra("id", -1L).takeIf { it != -1L }
+        presenter.start(id)
 
         // Open the map, starting at the current pin if there is one
         findViewById<Button>(R.id.pickLocationButton).setOnClickListener {
             val intent = Intent(this, MapPickerActivity::class.java)
-            val lat = selectedLatitude
-            val lon = selectedLongitude
+            val lat = presenter.latitude
+            val lon = presenter.longitude
             if (lat != null && lon != null) {
                 intent.putExtra("latitude", lat)
                 intent.putExtra("longitude", lon)
@@ -110,62 +103,18 @@ class AddEditActivity : AppCompatActivity() {
 
         // Clear the image, then Save to remove it from the swap
         findViewById<Button>(R.id.removeImageButton).setOnClickListener {
-            selectedImage = ""                      // Marks swap as having no image
-            imagePreview.setImageDrawable(null)     // Clears preview so we can see that it's gone
+            presenter.onRemoveImage()
         }
 
-        findViewById<Button>(R.id.saveButton).setOnClickListener { saveSwap() }
+        findViewById<Button>(R.id.saveButton).setOnClickListener {
+            presenter.onSave(
+                wantedInput.text.toString().trim(),
+                offeredInput.text.toString().trim(),
+                locationInput.text.toString().trim()
+            )
+        }
         findViewById<Button>(R.id.cancelButton).setOnClickListener { finish() }
     }
-
-    private fun loadExistingSwap(id: Long) {
-        val swap = AppData.swaps.findOne(id)
-
-        if (swap == null) {
-            Toast.makeText(this, "Swap not found", Toast.LENGTH_SHORT).show()
-            finish()
-            return
-        }
-
-        wantedInput.setText(swap.skillWanted)
-        offeredInput.setText(swap.skillOffered)
-        locationInput.setText(swap.location)
-
-        // Show the saved image, if there is one
-        if (swap.image.isNotEmpty()) {
-            selectedImage = swap.image
-            imagePreview.setImageURI(Uri.parse(swap.image))
-        }
-
-        // Load the saved pin, if there is one
-        selectedLatitude = swap.latitude
-        selectedLongitude = swap.longitude
-    }
-
-
-
-    // Show the mini map with a pin, if a location has been picked
-    private fun showMiniMap() {
-        val lat = selectedLatitude
-        val lon = selectedLongitude
-        if (lat == null || lon == null) return
-
-        val point = GeoPoint(lat, lon)
-        miniMap.visibility = android.view.View.VISIBLE
-        miniMap.controller.setCenter(point)
-
-        if (miniMarker == null) {
-            miniMarker = Marker(miniMap).apply {
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            }
-            miniMap.overlays.add(miniMarker)
-        }
-        miniMarker?.position = point
-        miniMap.invalidate()
-    }
-
-
-
 
 
     override fun onResume() {
@@ -179,56 +128,65 @@ class AddEditActivity : AppCompatActivity() {
     }
 
 
+    // ---------- AddEditView: how this screen shows what the presenter tells it ---------
+
+    override fun showEditTitle(){
+            findViewById<TextView>(R.id.formTitle).text = "Edit Swap"
+    }
+
+    override fun showSwap(wanted: String, offered: String, location: String){
+        wantedInput.setText(wanted)
+        offeredInput.setText(offered)
+        locationInput.setText(location)
+    }
 
 
+    override fun showImage(image: String){
+        imagePreview.setImageURI(Uri.parse(image))
+    }
 
-    private fun saveSwap() {
-        val wanted = wantedInput.text.toString().trim()
-        val offered = offeredInput.text.toString().trim()
-        val location = locationInput.text.toString().trim()
+    override fun clearImage(){
+        imagePreview.setImageDrawable(null)
+    }
 
-        if (wanted.isEmpty()) {
-            wantedInput.error = "Required"
-            return
+    override fun showLocationText(text: String) {
+        locationInput.setText(text)
+    }
+
+    // Show the mini map with a pin at this spot
+    override fun showPin(latitude: Double, longitude: Double) {
+        val point = GeoPoint(latitude, longitude)
+        miniMap.visibility = android.view.View.VISIBLE
+        miniMap.controller.setCenter(point)
+
+        if (miniMarker == null) {
+            miniMarker = Marker(miniMap).apply {
+                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+            }
+            miniMap.overlays.add(miniMarker)
         }
-        if (offered.isEmpty()) {
-            offeredInput.error = "Required"
-            return
-        }
-        if (location.isEmpty()) {
-            locationInput.error = "Required"
-            return
-        }
+        miniMarker?.position = point
+        miniMap.invalidate()
+    }
 
-        if (editingId == null) {
-            AppData.swaps.create(
-                SkillSwapModel(
-                    skillWanted = wanted,
-                    skillOffered = offered,
-                    location = location,
-                    image = selectedImage,
-                    latitude = selectedLatitude,
-                    longitude = selectedLongitude
-                )
-            )
-            Timber.d("Created swap: $wanted for $offered")
-            Toast.makeText(this, "Swap created", Toast.LENGTH_SHORT).show()
-        } else {
-            AppData.swaps.update(
-                SkillSwapModel(
-                    id = editingId!!,
-                    skillWanted = wanted,
-                    skillOffered = offered,
-                    location = location,
-                    image = selectedImage,
-                    latitude = selectedLatitude,
-                    longitude = selectedLongitude
-                )
-            )
-            Timber.d("Updated swap id=$editingId")
-            Toast.makeText(this, "Swap updated", Toast.LENGTH_SHORT).show()
-        }
+    override fun showWantedError() {
+        wantedInput.error = "Required"
+    }
 
+    override fun showOfferedError() {
+        offeredInput.error = "Required"
+    }
+
+    override fun showLocationError() {
+        locationInput.error = "Required"
+    }
+
+    override fun showMessage(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    override fun close() {
         finish()
     }
+
 }
